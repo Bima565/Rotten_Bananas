@@ -19,8 +19,15 @@ Future<void> main() async {
 
   try {
     await dotenv.load(fileName: ".env");
-  } catch (_) {
-    // Zero Crash Policy: Fallback graceful jika .env belum dimuat
+    debugPrint("✅ [Dotenv] File .env berhasil dimuat.");
+  } catch (e) {
+    debugPrint("⚠️ [Dotenv] Gagal memuat .env ($e), mencoba assets/app.env...");
+    try {
+      await dotenv.load(fileName: "assets/app.env");
+      debugPrint("✅ [Dotenv] File assets/app.env berhasil dimuat.");
+    } catch (e2) {
+      debugPrint("❌ [Dotenv] assets/app.env juga gagal: $e2");
+    }
   }
 
   SystemChrome.setSystemUIOverlayStyle(

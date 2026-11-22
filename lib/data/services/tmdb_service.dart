@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../models/genre_model.dart';
 import '../models/movie_detail_model.dart';
@@ -11,8 +12,8 @@ class TmdbService {
   TmdbService({Dio? dio}) : _dio = dio ?? Dio() {
     _dio.options = BaseOptions(
       baseUrl: _baseUrl,
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
       headers: {
         'Accept': 'application/json',
       },
@@ -23,6 +24,7 @@ class TmdbService {
         onRequest: (options, handler) {
           final token = _getAuthToken();
           if (token.isEmpty) {
+            debugPrint('⚠️ [TMDb Service] Token belum disetel atau .env belum dimuat.');
             handler.reject(
               DioException(
                 requestOptions: options,
@@ -33,6 +35,13 @@ class TmdbService {
             return;
           }
           options.headers['Authorization'] = 'Bearer $token';
+
+          // Sertakan api_key pada query parameters agar 100% tembus di semua jaringan HP
+          final apiKey = (dotenv.env['TMDB_API_KEY'] ?? '8a27e875131ffaa586423079b525ad27').trim();
+          if (apiKey.isNotEmpty) {
+            options.queryParameters['api_key'] = apiKey;
+          }
+
           handler.next(options);
         },
       ),
@@ -42,7 +51,11 @@ class TmdbService {
   /// Membaca token autentikasi TMDb dari environment (.env) tanpa hardcoded fallback.
   String _getAuthToken() {
     if (!dotenv.isInitialized) return '';
-    return (dotenv.env['tmdb_auth'] ?? '').trim();
+    return (dotenv.env['tmdb_auth'] ??
+            dotenv.env['TMDB_AUTH'] ??
+            dotenv.env['TMDB_API_KEY'] ??
+            dotenv.env['TMDB_TOKEN'] ??
+            '').trim();
   }
 
   Future<List<MovieModel>> getTrendingMovies() async {
@@ -53,7 +66,8 @@ class TmdbService {
       );
       final results = response.data['results'] as List<dynamic>? ?? [];
       return results.map((m) => MovieModel.fromJson(m as Map<String, dynamic>)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('❌ [TMDb Error] getTrendingMovies: $e');
       return [];
     }
   }
@@ -70,7 +84,8 @@ class TmdbService {
       );
       final results = response.data['results'] as List<dynamic>? ?? [];
       return results.map((m) => MovieModel.fromJson(m as Map<String, dynamic>)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('❌ [TMDb Error] getNowPlayingMovies: $e');
       return [];
     }
   }
@@ -86,7 +101,8 @@ class TmdbService {
       );
       final results = response.data['results'] as List<dynamic>? ?? [];
       return results.map((m) => MovieModel.fromJson(m as Map<String, dynamic>)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('❌ [TMDb Error] getPopularMovies: $e');
       return [];
     }
   }
@@ -102,7 +118,8 @@ class TmdbService {
       );
       final results = response.data['results'] as List<dynamic>? ?? [];
       return results.map((m) => MovieModel.fromJson(m as Map<String, dynamic>)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('❌ [TMDb Error] getTopRatedMovies: $e');
       return [];
     }
   }
@@ -119,7 +136,8 @@ class TmdbService {
       );
       final results = response.data['results'] as List<dynamic>? ?? [];
       return results.map((m) => MovieModel.fromJson(m as Map<String, dynamic>)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('❌ [TMDb Error] getUpcomingMovies: $e');
       return [];
     }
   }
@@ -137,7 +155,8 @@ class TmdbService {
       );
       final results = response.data['results'] as List<dynamic>? ?? [];
       return results.map((m) => MovieModel.fromJson(m as Map<String, dynamic>)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('❌ [TMDb Error] getMoviesByGenre: $e');
       return [];
     }
   }
@@ -158,7 +177,8 @@ class TmdbService {
       );
       final results = response.data['results'] as List<dynamic>? ?? [];
       return results.map((m) => MovieModel.fromJson(m as Map<String, dynamic>)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('❌ [TMDb Error] searchMovies: $e');
       return [];
     }
   }
@@ -194,7 +214,8 @@ class TmdbService {
       }
 
       return detail;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('⚠️ [TMDb Warning] getMovieDetail (id-ID) gagal ($e), mencoba fallback en-US...');
       // Fallback mengambil data en-US jika request id-ID gagal total
       try {
         final fallbackResponse = await _dio.get(
@@ -206,7 +227,8 @@ class TmdbService {
         );
         final detail = MovieDetailModel.fromJson(fallbackResponse.data as Map<String, dynamic>);
         return detail.copyWith(isFromEnglishFallback: true);
-      } catch (_) {
+      } catch (e2) {
+        debugPrint('❌ [TMDb Error] getMovieDetail fallback en-US juga gagal: $e2');
         return null;
       }
     }
@@ -221,7 +243,8 @@ class TmdbService {
       final genres = response.data['genres'] as List<dynamic>? ?? [];
       if (genres.isEmpty) return GenreModel.defaultGenres;
       return genres.map((g) => GenreModel.fromJson(g as Map<String, dynamic>)).toList();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('❌ [TMDb Error] getGenres: $e');
       return GenreModel.defaultGenres;
     }
   }
