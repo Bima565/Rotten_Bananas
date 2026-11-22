@@ -16,10 +16,12 @@ import 'explore_filter_page.dart';
 
 class MovieDetailPage extends StatefulWidget {
   final MovieModel movie;
+  final bool autoPlayTrailer;
 
   const MovieDetailPage({
     super.key,
     required this.movie,
+    this.autoPlayTrailer = false,
   });
 
   @override
@@ -81,6 +83,9 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
       if (mainTrailer != null) {
         _activeVideoKey = mainTrailer.key;
         _initYoutubeController(mainTrailer.key);
+        if (widget.autoPlayTrailer) {
+          _isPlayingTrailer = true;
+        }
       }
     });
 

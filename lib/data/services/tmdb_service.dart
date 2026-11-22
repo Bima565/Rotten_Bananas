@@ -192,7 +192,23 @@ class TmdbService {
           'append_to_response': 'videos,credits',
         },
       );
-      final detail = MovieDetailModel.fromJson(response.data as Map<String, dynamic>);
+      var detail = MovieDetailModel.fromJson(response.data as Map<String, dynamic>);
+
+      // Cek apakah videos/trailer kosong (karena bahasa id-ID biasanya tidak memuat trailer bahasa global)
+      if (detail.videos.isEmpty || detail.mainTrailer == null) {
+        try {
+          final videoResponse = await _dio.get('/movie/$movieId/videos');
+          final videoList = (videoResponse.data['results'] as List<dynamic>?)
+                  ?.map((v) => VideoModel.fromJson(v as Map<String, dynamic>))
+                  .toList() ??
+              [];
+          if (videoList.isNotEmpty) {
+            detail = detail.copyWith(videos: videoList);
+          }
+        } catch (videoError) {
+          debugPrint('⚠️ [TMDb Warning] Gagal fetch video fallback: $videoError');
+        }
+      }
 
       // Jika sinopsis Bahasa Indonesia kosong, ambil sinopsis Bahasa Inggris (en-US) sebagai fallback
       if (detail.overview.trim().isEmpty) {
@@ -225,7 +241,21 @@ class TmdbService {
             'append_to_response': 'videos,credits',
           },
         );
-        final detail = MovieDetailModel.fromJson(fallbackResponse.data as Map<String, dynamic>);
+        var detail = MovieDetailModel.fromJson(fallbackResponse.data as Map<String, dynamic>);
+
+        if (detail.videos.isEmpty || detail.mainTrailer == null) {
+          try {
+            final videoResponse = await _dio.get('/movie/$movieId/videos');
+            final videoList = (videoResponse.data['results'] as List<dynamic>?)
+                    ?.map((v) => VideoModel.fromJson(v as Map<String, dynamic>))
+                    .toList() ??
+                [];
+            if (videoList.isNotEmpty) {
+              detail = detail.copyWith(videos: videoList);
+            }
+          } catch (_) {}
+        }
+
         return detail.copyWith(isFromEnglishFallback: true);
       } catch (e2) {
         debugPrint('❌ [TMDb Error] getMovieDetail fallback en-US juga gagal: $e2');

@@ -611,7 +611,12 @@ class _BerandaPageState extends State<BerandaPage> {
                                 onPressed: () {
                                   Navigator.push(
                                     context,
-                                    MaterialPageRoute(builder: (_) => MovieDetailPage(movie: movie)),
+                                    MaterialPageRoute(
+                                      builder: (_) => MovieDetailPage(
+                                        movie: movie,
+                                        autoPlayTrailer: true,
+                                      ),
+                                    ),
                                   );
                                 },
                               ),
