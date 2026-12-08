@@ -1,12 +1,14 @@
 import 'genre_model.dart';
 
+// [TRAILER - MODEL DATA VIDEO]
+// Menyimpan informasi satu item video/trailer yang didapat dari API TMDb.
 class VideoModel {
-  final String id;
-  final String key;
-  final String name;
-  final String site;
-  final String type;
-  final bool official;
+  final String id;       // ID unik item video dari TMDb
+  final String key;      // Kode unik video YouTube (misal: "Way9Dexny3w" untuk URL youtube.com/watch?v=...)
+  final String name;     // Judul video (misal: "Official Trailer")
+  final String site;     // Platform sumber video (contoh: "YouTube")
+  final String type;     // Jenis video (contoh: "Trailer", "Teaser", "Clip")
+  final bool official;   // Penanda apakah video ini resmi dari studio/distributor
 
   const VideoModel({
     required this.id,
@@ -17,9 +19,10 @@ class VideoModel {
     required this.official,
   });
 
-  bool get isYouTube => site.toLowerCase() == 'youtube';
-  bool get isTrailer => type.toLowerCase() == 'trailer';
+  bool get isYouTube => site.toLowerCase() == 'youtube'; // Cek apakah video berasal dari YouTube
+  bool get isTrailer => type.toLowerCase() == 'trailer'; // Cek apakah tipe videonya adalah Trailer
 
+  // Mengubah JSON mentah dari TMDb menjadi objek VideoModel
   factory VideoModel.fromJson(Map<String, dynamic> json) {
     return VideoModel(
       id: json['id'] as String? ?? '',
@@ -159,18 +162,20 @@ class MovieDetailModel {
   // 2) Trailer non-official jika tidak ada yang resmi
   // 3) Video YouTube pertama (mis. Teaser/Clip) sebagai cadangan terakhir
   VideoModel? get mainTrailer {
-    final youTubeVideos = videos.where((v) => v.isYouTube).toList();
-    if (youTubeVideos.isEmpty) return null;
+    final youTubeVideos = videos.where((v) => v.isYouTube).toList(); // Ambil video yang hanya dari YouTube
+    if (youTubeVideos.isEmpty) return null; // Jika tidak ada video YouTube, kembalikan null (aman dari crash)
 
-    // Utamakan video type 'Trailer' yang official
+    // Prioritas 1: Cari video dengan tipe Trailer DAN status official == true
     final officialTrailer = youTubeVideos.firstWhere(
       (v) => v.isTrailer && v.official,
+      // Prioritas 2: Jika tidak ada yang official, cari Trailer biasa
       orElse: () => youTubeVideos.firstWhere(
         (v) => v.isTrailer,
+        // Prioritas 3: Jika tidak ada Trailer sama sekali, ambil video YouTube pertama (mis. Teaser/Clip)
         orElse: () => youTubeVideos.first,
       ),
     );
-    return officialTrailer;
+    return officialTrailer; // Kembalikan video trailer terbaik yang terpilih
   }
 
   factory MovieDetailModel.fromJson(Map<String, dynamic> json) {

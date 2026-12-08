@@ -612,12 +612,12 @@ class _BerandaPageState extends State<BerandaPage> {
                                 // Saat ditekan, pengguna langsung diarahkan ke MovieDetailPage
                                 // dengan parameter autoPlayTrailer: true agar trailer langsung diputar otomatis.
                                 onPressed: () {
-                                  Navigator.push(
+                                  Navigator.push( // Pindah ke halaman baru saat tombol diklik
                                     context,
                                     MaterialPageRoute(
-                                      builder: (_) => MovieDetailPage(
-                                        movie: movie,
-                                        autoPlayTrailer: true,
+                                      builder: (_) => MovieDetailPage( // Buka halaman detail film
+                                        movie: movie, // Kirim data film yang sedang tampil di banner
+                                        autoPlayTrailer: true, // Aktifkan auto-play agar trailer langsung diputar otomatis
                                       ),
                                     ),
                                   );

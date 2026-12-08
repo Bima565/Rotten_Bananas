@@ -201,18 +201,18 @@ class TmdbService {
       // karena mayoritas trailer resmi didaftarkan dengan bahasa global (en-US).
       // Jika daftar video kosong atau tidak ada trailer utama, lakukan request ulang ke
       // endpoint /movie/{id}/videos tanpa filter bahasa agar trailer tetap tersedia.
-      if (detail.videos.isEmpty || detail.mainTrailer == null) {
+      if (detail.videos.isEmpty || detail.mainTrailer == null) { // Cek apakah video masih kosong atau belum ada trailer utama
         try {
-          final videoResponse = await _dio.get('/movie/$movieId/videos');
-          final videoList = (videoResponse.data['results'] as List<dynamic>?)
-                  ?.map((v) => VideoModel.fromJson(v as Map<String, dynamic>))
-                  .toList() ??
-              [];
-          if (videoList.isNotEmpty) {
-            detail = detail.copyWith(videos: videoList);
+          final videoResponse = await _dio.get('/movie/$movieId/videos'); // Request khusus daftar video tanpa filter bahasa
+          final videoList = (videoResponse.data['results'] as List<dynamic>?) // Ambil array 'results' dari respon JSON
+                  ?.map((v) => VideoModel.fromJson(v as Map<String, dynamic>)) // Ubah tiap item JSON menjadi VideoModel
+                  .toList() ?? // Konversi ke List<VideoModel>
+              []; // Fallback ke list kosong jika hasilnya null
+          if (videoList.isNotEmpty) { // Jika daftar video global ditemukan
+            detail = detail.copyWith(videos: videoList); // Perbarui object detail dengan daftar video baru tersebut
           }
-        } catch (videoError) {
-          debugPrint('⚠️ [TMDb Warning] Gagal fetch video fallback: $videoError');
+        } catch (videoError) { // Tangkap error jaringan agar aplikasi tidak crash (Zero Crash Policy)
+          debugPrint('⚠️ [TMDb Warning] Gagal fetch video fallback: $videoError'); // Cetak log peringatan di debug console
         }
       }
 
