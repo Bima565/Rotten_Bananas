@@ -312,10 +312,11 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // Dialog Ubah Password Akun (Hash SHA-256 lokal)
+  // Dialog Ubah Password Akun
   Future<void> _showChangePasswordDialog() async {
     if (_currentUser == null) return;
 
+    final messenger = ScaffoldMessenger.of(context);
     final passController = TextEditingController();
     final confirmPassController = TextEditingController();
     bool obscurePass = true;
@@ -325,7 +326,7 @@ class _ProfilePageState extends State<ProfilePage> {
       context: context,
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (dialogContext, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surfaceCard,
               shape: RoundedRectangleBorder(
@@ -347,7 +348,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Password baru akan di-hash secara aman menggunakan algoritma SHA-256 lokal (SQLite).',
+                    'Masukkan password baru minimal 6 karakter.',
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                   ),
                   const SizedBox(height: 16),
@@ -410,20 +411,26 @@ class _ProfilePageState extends State<ProfilePage> {
                     final confirmPass = confirmPassController.text.trim();
 
                     if (newPass.length < 6) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         const SnackBar(
                           backgroundColor: AppColors.statusRotten,
-                          content: Text('Password minimal 6 karakter!'),
+                          content: Text(
+                            'Password minimal 6 karakter!',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       );
                       return;
                     }
 
                     if (newPass != confirmPass) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         const SnackBar(
                           backgroundColor: AppColors.statusRotten,
-                          content: Text('Konfirmasi password tidak cocok!'),
+                          content: Text(
+                            'Konfirmasi password tidak cocok!',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       );
                       return;
@@ -431,7 +438,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
                     Navigator.pop(ctx);
 
-                    // 1. Hash password dengan SHA-256
+                    // 1. Hash password secara lokal
                     final passwordHash = PasswordHasher.hash(newPass);
 
                     // 2. Simpan hash ke SQLite
@@ -445,14 +452,16 @@ class _ProfilePageState extends State<ProfilePage> {
                       await _authService.setAccountPassword(newPass);
                     } catch (_) {}
 
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(
                         backgroundColor: AppColors.statusFresh,
-                        content: Text(
-                          'Password berhasil diubah!\nSHA-256: ${passwordHash.substring(0, 16)}...',
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        content: const Text(
+                          'Password berhasil diubah.',
+                          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
                         ),
-                        duration: const Duration(seconds: 3),
+                        duration: const Duration(seconds: 2),
                       ),
                     );
                   },
@@ -487,7 +496,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ],
         ),
         content: const Text(
-          'Tindakan ini akan mengosongkan seluruh tabel watchlist di SQLite lokal dan akun Anda. Aksi ini tidak dapat dibatalkan.',
+          'Hapus semua film dari Watchlist Anda?',
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
         ),
         actions: [
@@ -510,16 +519,21 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (confirmed == true) {
       await _watchlistService.clearAllWatchlist();
+      if (!mounted) return;
       setState(() {
         _watchlistCount = 0;
       });
 
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: AppColors.surfaceElevated,
-          content: Text('Seluruh data watchlist SQLite berhasil dibersihkan! 🗑️'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          backgroundColor: AppColors.accentYellow,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: const Text(
+            'Watchlist berhasil dibersihkan.',
+            style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
+          ),
+          duration: const Duration(seconds: 2),
         ),
       );
     }
@@ -883,66 +897,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   onTap: _showClearWatchlistDialog,
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
 
-                // 6. Attribution Card
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceCard,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.inputBorder, width: 1),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            backgroundColor: AppColors.surfaceCard,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              side: const BorderSide(color: AppColors.inputBorder),
-                            ),
-                            title: const Text(
-                              'TMDb API Attribution',
-                              style: TextStyle(color: AppColors.accentYellow, fontWeight: FontWeight.w800),
-                            ),
-                            content: const Text(
-                              'This product uses the TMDB API but is not endorsed or certified by TMDB.',
-                              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx),
-                                child: const Text('Tutup', style: TextStyle(color: AppColors.accentYellow)),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 13),
-                        child: Center(
-                          child: Text(
-                            'TMDb API Attribution',
-                            style: TextStyle(
-                              color: AppColors.accentYellow,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // 7. Logout Button
+                // 6. Logout Button
                 SizedBox(
                   width: double.infinity,
                   height: 48,

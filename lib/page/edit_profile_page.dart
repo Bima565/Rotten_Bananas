@@ -101,7 +101,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               backgroundColor: AppColors.statusFresh,
-              content: Text('Foto dari kamera berhasil dipilih! 📸'),
+              content: Text(
+                'Foto dari kamera dipilih.',
+                style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
+              ),
               duration: Duration(seconds: 2),
             ),
           );
@@ -112,7 +115,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppColors.statusRotten,
-            content: Text('Gagal membuka kamera: $e'),
+            content: Text(
+              'Gagal membuka kamera: $e',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            ),
           ),
         );
       }
@@ -136,7 +142,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               backgroundColor: AppColors.statusFresh,
-              content: Text('Foto dari galeri berhasil dipilih! 🖼️'),
+              content: Text(
+                'Foto dari galeri dipilih.',
+                style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
+              ),
               duration: Duration(seconds: 2),
             ),
           );
@@ -147,15 +156,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppColors.statusRotten,
-            content: Text('Gagal membuka galeri: $e'),
+            content: Text(
+              'Gagal membuka galeri: $e',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            ),
           ),
         );
       }
     }
   }
 
-  // Dialog Ganti Password (Hash SHA-256 lokal)
+  // Dialog Ganti Password Akun
   Future<void> _showChangePasswordDialog() async {
+    final messenger = ScaffoldMessenger.of(context);
     final passController = TextEditingController();
     final confirmPassController = TextEditingController();
     bool obscurePass = true;
@@ -165,7 +178,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       context: context,
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (dialogContext, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surfaceCard,
               shape: RoundedRectangleBorder(
@@ -187,7 +200,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Password baru akan di-hash secara aman menggunakan SHA-256 lokal SQLite.',
+                    'Masukkan password baru minimal 6 karakter.',
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                   ),
                   const SizedBox(height: 16),
@@ -250,20 +263,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     final confirmPass = confirmPassController.text.trim();
 
                     if (newPass.length < 6) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         const SnackBar(
                           backgroundColor: AppColors.statusRotten,
-                          content: Text('Password minimal 6 karakter!'),
+                          content: Text(
+                            'Password minimal 6 karakter!',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       );
                       return;
                     }
 
                     if (newPass != confirmPass) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         const SnackBar(
                           backgroundColor: AppColors.statusRotten,
-                          content: Text('Konfirmasi password tidak cocok!'),
+                          content: Text(
+                            'Konfirmasi password tidak cocok!',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       );
                       return;
@@ -281,14 +300,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       await _authService.setAccountPassword(newPass);
                     } catch (_) {}
 
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(
                         backgroundColor: AppColors.statusFresh,
-                        content: Text(
-                          'Password berhasil diubah!\nSHA-256: ${passwordHash.substring(0, 16)}...',
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        content: const Text(
+                          'Password berhasil diubah.',
+                          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
                         ),
-                        duration: const Duration(seconds: 3),
+                        duration: const Duration(seconds: 2),
                       ),
                     );
                   },
@@ -370,7 +391,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: AppColors.statusRotten,
-          content: Text('Nama Lengkap dan Username tidak boleh kosong!'),
+          content: Text(
+            'Nama Lengkap dan Username tidak boleh kosong!',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
         ),
       );
       return;
@@ -410,7 +434,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: AppColors.statusFresh,
-          content: Text('Perubahan profil berhasil disimpan! ✨'),
+          content: Text(
+            'Profil berhasil disimpan.',
+            style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
+          ),
           duration: Duration(seconds: 2),
         ),
       );
@@ -422,7 +449,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.statusRotten,
-          content: Text('Gagal menyimpan profil: $e'),
+          content: Text(
+            'Gagal menyimpan profil: $e',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
         ),
       );
     }
