@@ -153,6 +153,11 @@ class MovieDetailModel {
     return '${minutes}m';
   }
 
+  // [TRAILER - SELEKSI TRAILER UTAMA]
+  // Memfilter hanya video dari YouTube, lalu memprioritaskan:
+  // 1) Trailer resmi (type == 'Trailer' & official == true)
+  // 2) Trailer non-official jika tidak ada yang resmi
+  // 3) Video YouTube pertama (mis. Teaser/Clip) sebagai cadangan terakhir
   VideoModel? get mainTrailer {
     final youTubeVideos = videos.where((v) => v.isYouTube).toList();
     if (youTubeVideos.isEmpty) return null;

@@ -36,7 +36,9 @@ class TmdbService {
           }
           options.headers['Authorization'] = 'Bearer $token';
 
-          // Sertakan api_key pada query parameters agar 100% tembus di semua jaringan HP
+          // [TMDB AUTH - DUAL AUTHENTICATION]
+          // Selain mengirim Bearer token di header, query parameter api_key juga disertakan
+          // agar request tetap tembus di jaringan seluler/HP yang memfilter header Authorization.
           final apiKey = (dotenv.env['TMDB_API_KEY'] ?? '8a27e875131ffaa586423079b525ad27').trim();
           if (apiKey.isNotEmpty) {
             options.queryParameters['api_key'] = apiKey;
@@ -194,7 +196,11 @@ class TmdbService {
       );
       var detail = MovieDetailModel.fromJson(response.data as Map<String, dynamic>);
 
-      // Cek apakah videos/trailer kosong (karena bahasa id-ID biasanya tidak memuat trailer bahasa global)
+      // [TRAILER - AUTO FALLBACK VIDEO]
+      // Saat mengambil detail dengan language=id-ID, TMDb sering mengembalikan videos kosong
+      // karena mayoritas trailer resmi didaftarkan dengan bahasa global (en-US).
+      // Jika daftar video kosong atau tidak ada trailer utama, lakukan request ulang ke
+      // endpoint /movie/{id}/videos tanpa filter bahasa agar trailer tetap tersedia.
       if (detail.videos.isEmpty || detail.mainTrailer == null) {
         try {
           final videoResponse = await _dio.get('/movie/$movieId/videos');
@@ -243,6 +249,9 @@ class TmdbService {
         );
         var detail = MovieDetailModel.fromJson(fallbackResponse.data as Map<String, dynamic>);
 
+        // [TRAILER - FALLBACK VIDEO PADA MODE EN-US]
+        // Sama seperti di atas: memastikan daftar video/trailer tetap terisi dari
+        // endpoint /movie/{id}/videos jika hasil append_to_response belum memiliki trailer.
         if (detail.videos.isEmpty || detail.mainTrailer == null) {
           try {
             final videoResponse = await _dio.get('/movie/$movieId/videos');

@@ -608,6 +608,9 @@ class _BerandaPageState extends State<BerandaPage> {
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
+                                // [TRAILER - TOMBOL TONTON TRAILER DI BERANDA]
+                                // Saat ditekan, pengguna langsung diarahkan ke MovieDetailPage
+                                // dengan parameter autoPlayTrailer: true agar trailer langsung diputar otomatis.
                                 onPressed: () {
                                   Navigator.push(
                                     context,

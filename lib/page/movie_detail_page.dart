@@ -16,6 +16,9 @@ import 'explore_filter_page.dart';
 
 class MovieDetailPage extends StatefulWidget {
   final MovieModel movie;
+  // [TRAILER - PARAMETER AUTOPLAY]
+  // Bernilai true jika halaman dibuka dari tombol "Tonton Trailer" di Beranda,
+  // sehingga pemutar YouTube langsung aktif tanpa perlu klik tombol play lagi.
   final bool autoPlayTrailer;
 
   const MovieDetailPage({
@@ -44,6 +47,10 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
   bool _isRateLimitedFallback = false;
   String? _translationError;
 
+  // [TRAILER - STATE PEMUTAR YOUTUBE]
+  // _youtubeController : Pengontrol iframe player YouTube (play, pause, ganti video).
+  // _isPlayingTrailer  : Menentukan apakah header menampilkan video player atau gambar backdrop.
+  // _activeVideoKey    : Menyimpan ID/key video YouTube yang sedang dipilih/diputar.
   YoutubePlayerController? _youtubeController;
   bool _isPlayingTrailer = false;
   String? _activeVideoKey;
@@ -79,6 +86,9 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
       _displayOverview = initialOverview;
       _isLoading = false;
 
+      // [TRAILER - INISIALISASI OTOMATIS SAAT DETAIL SELESAI DIMUAT]
+      // Ambil trailer utama dari hasil API. Jika halaman dibuka dengan autoPlayTrailer == true,
+      // langsung aktifkan mode pemutar YouTube (_isPlayingTrailer = true).
       final mainTrailer = detail?.mainTrailer;
       if (mainTrailer != null) {
         _activeVideoKey = mainTrailer.key;
@@ -118,6 +128,8 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
     });
   }
 
+  // [TRAILER - MEMBUAT CONTROLLER YOUTUBE PLAYER]
+  // Menggunakan package youtube_player_iframe dengan parameter kontrol & layar penuh aktif.
   void _initYoutubeController(String videoKey) {
     _youtubeController = YoutubePlayerController.fromVideoId(
       videoId: videoKey,
@@ -130,6 +142,8 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
     );
   }
 
+  // [TRAILER - MEMUTAR / MENGGANTI KLIP VIDEO]
+  // Dipanggil saat tombol "Putar Trailer Resmi" atau kartu di "Video & Klip Tambahan" diketuk.
   void _playVideo(String videoKey) {
     setState(() {
       _activeVideoKey = videoKey;
@@ -225,6 +239,8 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
               const SizedBox(width: 8),
             ],
             flexibleSpace: FlexibleSpaceBar(
+              // [TRAILER - SWITCH TAMPILAN HEADER]
+              // Jika _isPlayingTrailer aktif, tampilkan pemutar YouTube; jika belum, tampilkan gambar backdrop + tombol Play.
               background: _isPlayingTrailer && _youtubeController != null
                   ? YoutubePlayer(
                       controller: _youtubeController!,
@@ -578,7 +594,9 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
 
                   const SizedBox(height: 24),
 
-                  // Daftar Video & Klip Tambahan
+                  // [TRAILER - DAFTAR VIDEO & KLIP TAMBAHAN]
+                  // Menampilkan semua video YouTube terkait film (Trailer lain, Teaser, Behind the Scenes) secara horizontal.
+                  // Jika salah satu kartu diketuk, player di header otomatis berganti ke video tersebut.
                   if (_detail != null && _detail!.videos.isNotEmpty) ...[
                     const Text(
                       '🎬 Video & Klip Tambahan',
