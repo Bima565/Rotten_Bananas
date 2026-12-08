@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../../core/password_hasher.dart';
+import '../local/database_helper.dart';
 import '../local/session_manager.dart';
 import '../models/user_model.dart';
 
@@ -538,5 +540,129 @@ class AuthService {
       username: cleanUsername,
       email: currentEmail,
     );
+  }
+
+  /// Verifikasi kata sandi lama sebelum mengubah ke kata sandi baru
+  Future<void> changeAccountPassword({
+    required String email,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final user = _firebaseAuth?.currentUser;
+    bool verified = false;
+    bool canUpdateFirebaseAuth = false;
+    bool hasAnyStoredPassword = false;
+    String? firestoreDocId;
+
+    // 1. Cek via Firebase Auth jika user memiliki provider email/password
+    if (user != null && user.email != null) {
+      final hasPasswordProvider =
+          user.providerData.any((p) => p.providerId == 'password');
+      if (hasPasswordProvider) {
+        hasAnyStoredPassword = true;
+        try {
+          final credential = EmailAuthProvider.credential(
+            email: user.email!,
+            password: currentPassword,
+          );
+          await user.reauthenticateWithCredential(credential);
+          verified = true;
+          canUpdateFirebaseAuth = true;
+        } on FirebaseAuthException catch (_) {
+          // Lanjut cek Firestore / SQLite (misal pasca reset OTP atau offline)
+        }
+      }
+    }
+
+    // 2. Cek Cloud Firestore jika belum terverifikasi
+    if (_firestore != null && cleanEmail.isNotEmpty) {
+      try {
+        Map<String, dynamic>? data;
+        if (user != null) {
+          final doc = await _firestore!.collection('users').doc(user.uid).get();
+          if (doc.exists && doc.data() != null) {
+            firestoreDocId = doc.id;
+            data = doc.data();
+          }
+        }
+        if (data == null) {
+          final query = await _firestore!
+              .collection('users')
+              .where('email', isEqualTo: cleanEmail)
+              .limit(1)
+              .get();
+          if (query.docs.isNotEmpty) {
+            firestoreDocId = query.docs.first.id;
+            data = query.docs.first.data();
+          }
+        }
+
+        if (!verified && data != null) {
+          final stored = data['password_hash'] as String? ?? '';
+          if (stored.isNotEmpty) {
+            hasAnyStoredPassword = true;
+            if (stored == currentPassword ||
+                PasswordHasher.verify(currentPassword, stored)) {
+              verified = true;
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 3. Cek SQLite lokal jika belum terverifikasi
+    if (!verified && cleanEmail.isNotEmpty) {
+      final localUser = await DatabaseHelper.instance.getUserByEmail(cleanEmail);
+      if (localUser != null && localUser.passwordHash.isNotEmpty) {
+        hasAnyStoredPassword = true;
+        if (PasswordHasher.verify(currentPassword, localUser.passwordHash) ||
+            localUser.passwordHash == currentPassword) {
+          verified = true;
+        }
+      }
+    }
+
+    // Jika tidak ada password tersimpan sama sekali (misal akun demo lokal awal), izinkan selama terisi
+    if (!verified && hasAnyStoredPassword) {
+      throw Exception('Kata sandi lama salah.');
+    }
+
+    // 4. Perbarui di Firebase Auth jika tersedia
+    if (user != null && user.email != null) {
+      try {
+        if (canUpdateFirebaseAuth) {
+          await user.updatePassword(newPassword);
+        } else if (!user.providerData.any((p) => p.providerId == 'password')) {
+          final cred = EmailAuthProvider.credential(
+            email: user.email!,
+            password: newPassword,
+          );
+          await user.linkWithCredential(cred);
+        }
+      } catch (_) {}
+    }
+
+    // 5. Perbarui di Cloud Firestore
+    if (_firestore != null) {
+      try {
+        final targetId = user?.uid ?? firestoreDocId;
+        if (targetId != null) {
+          await _firestore!.collection('users').doc(targetId).set({
+            'has_password': true,
+            'password_hash': newPassword,
+            'updated_at': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        }
+      } catch (_) {}
+    }
+
+    // 6. Simpan hash baru ke SQLite lokal
+    if (cleanEmail.isNotEmpty) {
+      await DatabaseHelper.instance.updateUserPassword(
+        email: cleanEmail,
+        passwordHash: PasswordHasher.hash(newPassword),
+      );
+    }
   }
 }

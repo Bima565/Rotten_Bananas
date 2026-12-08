@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../components/change_password_dialog.dart';
 import '../components/user_avatar_view.dart';
 import '../core/app_colors.dart';
-import '../core/password_hasher.dart';
 import '../data/local/database_helper.dart';
 import '../data/models/genre_model.dart';
 import '../data/models/user_model.dart';
@@ -316,163 +316,28 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _showChangePasswordDialog() async {
     if (_currentUser == null) return;
 
-    final messenger = ScaffoldMessenger.of(context);
-    final passController = TextEditingController();
-    final confirmPassController = TextEditingController();
-    bool obscurePass = true;
-    bool obscureConfirm = true;
-
-    await showDialog(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (dialogContext, setDialogState) {
-            return AlertDialog(
-              backgroundColor: AppColors.surfaceCard,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: AppColors.inputBorder),
-              ),
-              title: const Row(
-                children: [
-                  Icon(Icons.lock_reset_rounded, color: AppColors.accentYellow, size: 22),
-                  SizedBox(width: 8),
-                  Text(
-                    'Ubah Password Akun',
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Masukkan password baru minimal 6 karakter.',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: passController,
-                    obscureText: obscurePass,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
-                    decoration: InputDecoration(
-                      labelText: 'Password Baru',
-                      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                      filled: true,
-                      fillColor: AppColors.surfaceElevated,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          obscurePass ? Icons.visibility_off : Icons.visibility,
-                          color: AppColors.textSecondary,
-                          size: 18,
-                        ),
-                        onPressed: () => setDialogState(() => obscurePass = !obscurePass),
-                      ),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: confirmPassController,
-                    obscureText: obscureConfirm,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
-                    decoration: InputDecoration(
-                      labelText: 'Konfirmasi Password',
-                      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                      filled: true,
-                      fillColor: AppColors.surfaceElevated,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          obscureConfirm ? Icons.visibility_off : Icons.visibility,
-                          color: AppColors.textSecondary,
-                          size: 18,
-                        ),
-                        onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
-                      ),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Batal', style: TextStyle(color: AppColors.textSecondary)),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accentYellow,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  onPressed: () async {
-                    final newPass = passController.text.trim();
-                    final confirmPass = confirmPassController.text.trim();
-
-                    if (newPass.length < 6) {
-                      messenger.showSnackBar(
-                        const SnackBar(
-                          backgroundColor: AppColors.statusRotten,
-                          content: Text(
-                            'Password minimal 6 karakter!',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    if (newPass != confirmPass) {
-                      messenger.showSnackBar(
-                        const SnackBar(
-                          backgroundColor: AppColors.statusRotten,
-                          content: Text(
-                            'Konfirmasi password tidak cocok!',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    Navigator.pop(ctx);
-
-                    // 1. Hash password secara lokal
-                    final passwordHash = PasswordHasher.hash(newPass);
-
-                    // 2. Simpan hash ke SQLite
-                    await _dbHelper.updateUserPassword(
-                      email: _currentUser!.email,
-                      passwordHash: passwordHash,
-                    );
-
-                    // 3. Update password di Firebase Auth jika terhubung
-                    try {
-                      await _authService.setAccountPassword(newPass);
-                    } catch (_) {}
-
-                    messenger.showSnackBar(
-                      SnackBar(
-                        backgroundColor: AppColors.statusFresh,
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        content: const Text(
-                          'Password berhasil diubah.',
-                          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
-                        ),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  child: const Text('Simpan Password', style: TextStyle(fontWeight: FontWeight.w800)),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    final updated = await ChangePasswordDialog.show(
+      context,
+      email: _currentUser!.email,
+      title: 'Ubah Password Akun',
     );
+
+    if (updated == true && mounted) {
+      await _loadProfileData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.statusFresh,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: const Text(
+            'Password berhasil diubah.',
+            style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   // Dialog Bersihkan Seluruh Watchlist (Reset SQLite & Firestore)
